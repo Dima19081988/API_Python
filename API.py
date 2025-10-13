@@ -1,5 +1,7 @@
 import json
 import requests
+from tqdm import tqdm
+from time import sleep
 from settings import ya_token
 
 class YDAPI:
@@ -41,25 +43,39 @@ if __name__ == "__main__":
     folder_name = "%2FPYAPI-136"
     ya_worker = YDAPI(ya_token)
 
-    create_folder_status = ya_worker.create_folder(folder_name)
-    print(f"Статус создания папки: {create_folder_status}")
+    file_size = 0
+    cat_image = None
 
-    cat_image = get_picture_with_text(text)
+    steps = ["Создание папки", "Сохранение картинки", "Отправка на Я.Диск", "Сохранение информации"]
 
-    local_filename = f"cats/{text}.jpeg"
-    with open(local_filename, "wb") as f:
-        f.write(cat_image)
+    for step in tqdm(steps, desc="Прогресс загрузки"):
+        if step == "Создание папки":
+            create_folder_status = ya_worker.create_folder(folder_name)
+            print(f"Статус создания папки: {create_folder_status}")
+            sleep(1)
+        elif step == "Сохранение картинки":
+            cat_image = get_picture_with_text(text)
+            file_size = len(cat_image)
+            sleep(1)
+        elif step == "Отправка на Я.Диск":
+            disk_path = f"{folder_name}/{text}.jpeg"
+            URL_file = f"https://cataas.com/cat/says/{text}"
+            upload = ya_worker.upload_file(URL_file, disk_path)
+            print(f"Статус загрузки файла: {upload}")
+            sleep(2)
+        elif step == "Сохранение информации":
+            get_json(f"{text}.jpeg", file_size)
+            sleep(1)
+    print(f"Картинка с текстом '{text}' загружена в папку '{folder_name}'")
 
-    file_size = len(cat_image)
 
-    get_json(local_filename, file_size)
 
-    disk_path = f"{folder_name}/{text}.jpeg"
-    URL_file = f"https://cataas.com/cat/says/{text}"
+    # local_filename = f"cats/{text}.jpeg"
+    # with open(local_filename, "wb") as f:
+    #     f.write(cat_image)
 
-    upload = ya_worker.upload_file(URL_file, disk_path)
+    # get_json(local_filename, file_size)
 
-    print(f"Статус загрузки файла: {upload}")
 
 
 
